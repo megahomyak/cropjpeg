@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
 import os
+import sys
 import tkinter as tk
 from tkinter import messagebox, simpledialog
 from PIL import Image, ImageGrab, ImageTk
 
 
 def main():
+    # --rmb : left mouse button positions corner 1, right mouse button
+    #         positions corner 2 (click or drag anywhere on the image).
+    TWO_BUTTON = "--rmb" in sys.argv[1:]
+
     HANDLE = 8   # handle radius = fit padding = click tolerance
     WIDTH  = 2   # crop rectangle border thickness, in pixels
 
     root = tk.Tk()
-    root.title("cropjpeg: ctrl-v to paste; drag handles; ctrl-s to save")
+    root.title("cropjpeg: ctrl-v to paste; drag handles; ctrl-s to save"
+               + ("   [LMB=p1  RMB=p2]" if TWO_BUTTON else ""))
     try:
         root.state("zoomed")              # Windows
     except tk.TclError:
@@ -61,6 +67,11 @@ def main():
         nonlocal drag
         if img is None:
             return
+        if TWO_BUTTON:
+            # LMB grabs corner 1, RMB grabs corner 2 - anywhere on the canvas.
+            drag = 1 if e.num == 1 else 2
+            motion(e)
+            return
         drag = 0
         for i, (x, y) in enumerate((p1, p2), 1):
             if abs(e.x - x) <= HANDLE and abs(e.y - y) <= HANDLE:
@@ -69,7 +80,7 @@ def main():
 
     def motion(e):
         nonlocal p1, p2
-        if not drag:
+        if not drag or img is None:
             return
         x = min(max(e.x, ox), ox + img.width  * scale)
         y = min(max(e.y, oy), oy + img.height * scale)
@@ -99,6 +110,9 @@ def main():
     root.bind("<Control-s>", save)
     canvas.bind("<Button-1>", press)
     canvas.bind("<B1-Motion>", motion)
+    if TWO_BUTTON:
+        canvas.bind("<Button-3>", press)
+        canvas.bind("<B3-Motion>", motion)
 
     root.mainloop()
 
